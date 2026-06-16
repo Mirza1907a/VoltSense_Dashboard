@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltSense | Professional Dashboard</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* VoltSense Palette */
+            --color-primary: #355872;
+            --color-primary-dark: #243b4e;
+            --color-accent: #7AAACE;
+            --color-accent-glow: rgba(122, 170, 206, 0.5);
+            --color-bg-dark: #0f172a;
+            --color-card-bg: rgba(30, 41, 59, 0.7);
+            --color-text-light: #f8fafc;
+            --color-text-muted: #94a3b8;
+            --color-success: #10b981;
+            --color-danger: #ef4444;
+            
+            --sidebar-width: 260px;
+            --header-height: 70px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-bg-dark);
+            color: var(--color-text-light);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .brand-font { font-family: 'Orbitron', sans-serif; }
+
+        /* --- Layout Structure --- */
+        .wrapper {
+            display: flex;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        /* --- Sidebar --- */
+        #sidebar {
+            min-width: var(--sidebar-width);
+            max-width: var(--sidebar-width);
+            background: var(--color-primary);
+            color: #fff;
+            transition: all 0.3s;
+            min-height: 100vh;
+            position: fixed;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: var(--color-primary-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+            list-style: none;
+        }
+
+        .sidebar-menu li a {
+            display: block;
+            padding: 12px 25px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            border-left: 3px solid var(--color-accent);
+        }
+
+        .sidebar-menu li a i {
+            margin-right: 15px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* --- Content Area --- */
+        #content {
+            width: 100%;
+            margin-left: var(--sidebar-width);
+            transition: all 0.3s;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Topbar --- */
+        .topbar {
+            height: var(--header-height);
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 5px 12px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 20px;
+            color: var(--color-success);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--color-success);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* --- Dashboard Widgets --- */
+        .dashboard-content {
+            padding: 30px;
+        }
+
+        .card-custom {
+            background: var(--color-card-bg);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            height: 100%;
+            transition: transform 0.3s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header-custom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 10px;
+        }
+
+        .reading-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--color-text-light);
+        }
+
+        .reading-label {
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- Radial Gauges --- */
+        .gauge-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+        }
+
+        .gauge-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.1);
+            stroke-width: 8;
+        }
+
+        .gauge-progress {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 283; /* 2 * PI * 45 */
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 1s ease-out;
+        }
+
+        .gauge-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .gauge-value span {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+        }
+        .gauge-value small {
+            font-size: 0.7rem;
+            color: var(--color-text-muted);
+        }
+
+        /* Colors for specific gauges */
+        .gauge-voltage .gauge-progress { stroke: var(--color-accent); }
+        .gauge-current .gauge-progress { stroke: #f59e0b; }
+        .gauge-power .gauge-progress { stroke: var(--color-success); }
+        .gauge-freq .gauge-progress { stroke: #6366f1; }
+
+        /* --- Mobile Responsive --- */
+        @media (max-width: 768px) {
+            #sidebar {
+                margin-left: -260px;
+            }
+            #sidebar.active {
+                margin-left: 0;
+            }
+            #content {
+                margin-left: 0;
+            }
+            .topbar {
+                padding: 0 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    
+    <!-- SIDEBAR -->
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            <h3 class="brand-font m-0"><i class="fa-solid fa-bolt text-accent me-2"></i>VoltSense</h3>
+            <div class="close-btn d-md-none text-white"><i class="fa-solid fa-times"></i></div>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li><a href="#" class="active"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+            <li><a href="#"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+            <li><a href="#"><i class="fa-solid fa-microchip"></i> Sensors</a></li>
+            <li><a href="#"><i class="fa-solid fa-file-invoice-dollar"></i> Billing</a></li>
+            <li><a href="#"><i class="fa-solid fa-bell"></i> Alerts</a></li>
+            <li><a href="#"><i class="fa-solid fa-gear"></i> Settings</a></li>
+        </ul>
+    </nav>
+
+    <!-- CONTENT -->
+    <div id="content">
+        
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <button type="button" id="sidebarCollapse" class="btn btn-light bg-transparent border-0 text-white d-md-none">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="d-flex align-items-center gap-3">
+                <!-- Connection Status -->
+                <div class="connection-status">
+                    <div class="status-dot"></div>
+                    <span>Grid Online</span>
+                </div>
+
+                <!-- Live Clock -->
+                <div class="text-end d-none d-sm-block">
+                    <div id="live-clock" class="fw-bold brand-font">00:00:00</div>
+                    <div class="text-muted" style="font-size: 0.75rem;" id="live-date">Loading...</div>
+                </div>
+
+                <!-- Profile -->
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" id="dropdownUser1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="https://picsum.photos/seed/admin/40/40" alt="mdo" class="rounded-circle border border-accent" width="32" height="32">
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-dark text-small shadow" aria-labelledby="dropdownUser1">
+                        <li><a class="dropdown-item" href="#">Settings</a></li>
+                        <li><a class="dropdown-item" href="#">Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#">Sign out</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <div class="dashboard-content">
+            
+            <!-- Reading Cards Row -->
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <span class="reading-label">Total Load (kW)</span>
+                            <i class="fa-solid fa-bolt text-accent"></i>
+                        </div>
+                        <div class="reading-value">452.8</div>
+                        <small class="text-success"><i class="fa-solid fa-arrow-up"></i> 2.4% vs last hour</small>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <span class="reading-label">Voltage (V)</span>
+                            <i class="fa-solid fa-plug text-warning"></i>
+                        </div>
+                        <div class="reading-value">230.1</div>
+                        <small class="text-muted">Nominal: 220V</small>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <span class="reading-label">Current (A)</span>
+                            <i class="fa-solid fa-wave-square text-success"></i>
+                        </div>
+                        <div class="reading-value">18.5</div>
+                        <small class="text-danger">Peak limit: 25A</small>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <span class="reading-label">Power Factor</span>
+                            <i class="fa-solid fa-circle-notch text-primary"></i>
+                        </div>
+                        <div class="reading-value">0.92</div>
+                        <small class="text-success">Optimal</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Radial Gauges Row -->
+            <div class="row g-4 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="card-custom text-center">
+                        <div class="gauge-wrapper gauge-voltage">
+                            <svg class="gauge-svg" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="gauge-progress" cx="50" cy="50" r="45" data-percent="75"></circle>
+                            </svg>
+                            <div class="gauge-value">
+                                <span>75%</span>
+                                <small>Volt</small>
+                            </div>
+                        </div>
+                        <h6 class="mt-2 text-muted">Phase A</h6>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card-custom text-center">
+                        <div class="gauge-wrapper gauge-current">
+                            <svg class="gauge-svg" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="gauge-progress" cx="50" cy="50" r="45" data-percent="45"></circle>
+                            </svg>
+                            <div class="gauge-value">
+                                <span>45%</span>
+                                <small>Amps</small>
+                            </div>
+                        </div>
+                        <h6 class="mt-2 text-muted">Phase B</h6>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card-custom text-center">
+                        <div class="gauge-wrapper gauge-power">
+                            <svg class="gauge-svg" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="gauge-progress" cx="50" cy="50" r="45" data-percent="90"></circle>
+                            </svg>
+                            <div class="gauge-value">
+                                <span>90%</span>
+                                <small>Load</small>
+                            </div>
+                        </div>
+                        <h6 class="mt-2 text-muted">Phase C</h6>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card-custom text-center">
+                        <div class="gauge-wrapper gauge-freq">
+                            <svg class="gauge-svg" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="gauge-progress" cx="50" cy="50" r="45" data-percent="60"></circle>
+                            </svg>
+                            <div class="gauge-value">
+                                <span>60%</span>
+                                <small>Freq</small>
+                            </div>
+                        </div>
+                        <h6 class="mt-2 text-muted">Stability</h6>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placeholders for Part 2 & 3 -->
+            <div class="alert alert-info border-0 bg-opacity-10 bg-info">
+                <i class="fa-solid fa-info-circle me-2"></i>
+                <strong>Part 1 Complete.</strong> Next: Real-time Charts, 3D Meter Model, and Alert System.
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- Clock Logic ---
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('live-clock').innerText = now.toLocaleTimeString('en-US', { hour12: false });
+        document.getElementById('live-date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // --- Sidebar Toggle (Mobile) ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const sidebar = document.getElementById('sidebar');
+        const content = document.getElementById('content');
+        const collapseBtn = document.getElementById('sidebarCollapse');
+        const closeBtn = document.querySelector('.close-btn');
+
+        collapseBtn.addEventListener('click', () => {
+            sidebar.classList.add('active');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            sidebar.classList.remove('active');
+        });
+    });
+
+    // --- Animated Gauge Logic ---
+    function setGaugeValue(circle, percent) {
+        const radius = circle.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        const offset = circumference - (percent / 100) * circumference;
+        circle.style.strokeDashoffset = offset;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const gauges = document.querySelectorAll('.gauge-progress');
+        gauges.forEach(gauge => {
+            const percent = gauge.getAttribute('data-percent');
+            setGaugeValue(gauge, percent);
+        });
+    });
+
+
+    
+
+</script>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltSense | Energy Analytics</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* VoltSense Analytics Palette */
+            --color-primary: #355872;
+            --color-primary-dark: #1e3a4d;
+            --color-accent: #7AAACE;
+            --color-glow: #9CD5FF;
+            --color-surface: #F7F8F0;
+            --bg-body: #0f172a;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--color-surface);
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .brand-font { font-family: 'Orbitron', sans-serif; }
+
+        .d-flex-layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar (Reused from Dashboard) */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--color-primary);
+            position: fixed;
+            height: 100%;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+        .logo-area { padding: 25px; font-size: 1.5rem; font-weight: 700; color: white; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+        .nav-links { list-style: none; padding: 20px 0; margin: 0; }
+        .nav-links li a { display: flex; align-items: center; padding: 15px 25px; color: rgba(255,255,255,0.7); text-decoration: none; transition: 0.3s; border-left: 4px solid transparent; }
+        .nav-links li a:hover, .nav-links li a.active { background: rgba(255,255,255,0.05); color: var(--color-glow); border-left: 4px solid var(--color-glow); padding-left: 30px; }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 30px;
+        }
+
+        /* --- KPI Cards (3D Hover) --- */
+        .kpi-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 25px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-6px) rotateX(4deg);
+            box-shadow: 0 10px 30px -5px rgba(122, 170, 206, 0.3);
+            border-color: var(--color-accent);
+        }
+
+        .kpi-value { font-size: 2rem; font-weight: 700; color: var(--color-surface); margin-bottom: 5px; }
+        .kpi-label { color: var(--color-accent); text-transform: uppercase; letter-spacing: 1px; font-size: 0.8rem; }
+
+        /* --- View Toggle --- */
+        .view-toggle {
+            background: rgba(255,255,255,0.05);
+            padding: 5px;
+            border-radius: 50px;
+            display: inline-flex;
+            margin-bottom: 20px;
+        }
+        .view-toggle button {
+            background: transparent;
+            border: none;
+            color: var(--color-text-muted);
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+        .view-toggle button.active {
+            background: var(--color-primary);
+            color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        /* --- Charts Container --- */
+        .chart-box {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        /* --- Usage Heatmap --- */
+        .heatmap-container {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            grid-template-rows: repeat(24, 28px);
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .heatmap-header { font-size: 0.75rem; color: var(--color-text-muted); text-align: center; display: flex; align-items: center; justify-content: center; }
+        .heatmap-time { font-size: 0.7rem; color: var(--color-text-muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+        .heatmap-cell {
+            border-radius: 4px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .heatmap-cell:hover { transform: scale(1.2); border: 1px solid white; }
+
+        /* --- Comparison Circles --- */
+        .progress-circle {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+        .progress-circle svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .progress-circle circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+        .progress-bg { stroke: rgba(255,255,255,0.1); }
+        .progress-val { 
+            stroke: var(--color-accent); 
+            stroke-dasharray: 283; 
+            stroke-dashoffset: 283; /* Start hidden */
+            transition: stroke-dashoffset 1.5s ease-out;
+        }
+        .circle-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        /* --- Insights & Export --- */
+        .insight-card {
+            background: rgba(122, 170, 206, 0.1);
+            border-left: 4px solid var(--color-accent);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 10px;
+        }
+        .btn-export {
+            background: transparent;
+            border: 1px solid var(--color-accent);
+            color: var(--color-accent);
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+        .btn-export:hover { background: var(--color-accent); color: white; }
+
+        @media (max-width: 992px) {
+            .sidebar { margin-left: -260px; }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="d-flex-layout">
+    
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="logo-area"><i class="fa-solid fa-bolt text-info"></i> VoltSense</div>
+        <ul class="nav-links">
+            <li><a href="dashboard.html"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+            <li><a href="#" class="active"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+            <li><a href="#"><i class="fa-solid fa-microchip"></i> Sensors</a></li>
+            <li><a href="#"><i class="fa-solid fa-file-invoice-dollar"></i> Billing</a></li>
+            <li><a href="#"><i class="fa-solid fa-bell"></i> Alerts</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Analytics Content -->
+    <div class="main-content">
+        
+        <!-- 1. Hero Header -->
+        <div class="mb-4 gsap-hero">
+            <h2 class="display-6 fw-bold mb-1">Consumption Analytics</h2>
+            <p class="text-muted">Energy Intelligence Center</p>
+        </div>
+
+        <!-- 2. KPI Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-6 col-md-3 analytics-card">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Usage</div>
+                    <div class="kpi-value">1,240 <span class="fs-6 text-muted">kWh</span></div>
+                    <small class="text-success"><i class="fa-solid fa-arrow-up"></i> 4% vs avg</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 analytics-card">
+                <div class="kpi-card">
+                    <div class="kpi-label">Peak Demand</div>
+                    <div class="kpi-value">18.4 <span class="fs-6 text-muted">kW</span></div>
+                    <small class="text-danger">High usage detected</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 analytics-card">
+                <div class="kpi-card">
+                    <div class="kpi-label">Est. Cost</div>
+                    <div class="kpi-value">$142.50</div>
+                    <small class="text-muted">Current cycle</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 analytics-card">
+                <div class="kpi-card">
+                    <div class="kpi-label">Efficiency</div>
+                    <div class="kpi-value">96%</div>
+                    <small class="text-success">Optimal</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 & 4. View Toggle & Main Consumption Chart -->
+        <div class="chart-box analytics-card">
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                <h5 class="m-0">Main Consumption</h5>
+                <div class="view-toggle">
+                    <button class="active" onclick="updateMainChart('daily')">Daily</button>
+                    <button onclick="updateMainChart('weekly')">Weekly</button>
+                    <button onclick="updateMainChart('monthly')">Monthly</button>
+                </div>
+            </div>
+            <div style="height: 350px;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- 5. Peak Demand Chart -->
+            <div class="col-lg-8 analytics-card">
+                <div class="chart-box h-100">
+                    <h5 class="mb-3">Peak Demand Trend</h5>
+                    <div style="height: 300px;">
+                        <canvas id="peakChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. Consumption Breakdown (Doughnut) -->
+            <div class="col-lg-4 analytics-card">
+                <div class="chart-box h-100">
+                    <h5 class="mb-3">Usage Breakdown</h5>
+                    <div style="height: 250px; position: relative;">
+                        <canvas id="breakdownChart"></canvas>
+                        <!-- Center Text Overlay -->
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                            <span style="display:block; font-size: 1.5rem; font-weight: bold;">Total</span>
+                            <span style="font-size: 0.8rem; color: #94a3b8;">Energy</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted text-center">
+                        <span class="me-2"><i class="fa-solid fa-circle text-primary"></i> Res</span>
+                        <span class="me-2"><i class="fa-solid fa-circle text-info"></i> Com</span>
+                        <span><i class="fa-solid fa-circle text-light"></i> Ind</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Usage Heatmap -->
+        <div class="chart-box analytics-card mb-4">
+            <h5 class="mb-3">Usage Heatmap (Intensity)</h5>
+            <div class="heatmap-container" id="heatmapGrid">
+                <!-- Generated via JS -->
+            </div>
+        </div>
+
+        <!-- 7. Comparison Section -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 analytics-card">
+                <div class="chart-box text-center">
+                    <h6>This Month</h6>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="progress-circle circle-anim" data-percent="82">
+                            <svg><circle class="progress-bg" cx="50%" cy="50%" r="45"></circle><circle class="progress-val" cx="50%" cy="50%" r="45"></circle></svg>
+                            <div class="circle-text">82%</div>
+                        </div>
+                    </div>
+                    <div class="text-success">+18% increase</div>
+                </div>
+            </div>
+            <div class="col-md-6 analytics-card">
+                <div class="chart-box text-center">
+                    <h6>Last Month</h6>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="progress-circle circle-anim" data-percent="64">
+                            <svg><circle class="progress-bg" cx="50%" cy="50%" r="45"></circle><circle class="progress-val" cx="50%" cy="50%" r="45"></circle></svg>
+                            <div class="circle-text">64%</div>
+                        </div>
+                    </div>
+                    <div class="text-muted">Baseline</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9 & 10. Export & Smart Insights -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4 analytics-card">
+                <div class="chart-box h-100">
+                    <h5 class="mb-3">Export Data</h5>
+                    <p class="small text-muted mb-3">Download raw data for external reporting.</p>
+                    <div class="d-grid gap-2">
+                        <button class="btn-export"><i class="fa-solid fa-file-csv me-2"></i> Export CSV</button>
+                        <button class="btn-export"><i class="fa-solid fa-file-pdf me-2"></i> Export PDF</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8 analytics-card">
+                <div class="chart-box h-100">
+                    <h5 class="mb-3"><i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i> Smart Insights</h5>
+                    <div class="insight-card">
+                        <strong>Peak Usage Window:</strong> Heavy consumption detected between 6 PM – 9 PM.
+                    </div>
+                    <div class="insight-card">
+                        <strong>Weekly Trend:</strong> Overall consumption increased by 12% compared to last week.
+                    </div>
+                    <div class="insight-card">
+                        <strong>Grid Stability:</strong> Voltage levels remain within optimal parameters.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11. Footer -->
+        <footer class="text-center text-muted small pb-4 border-top border-secondary border-opacity-25 pt-4">
+            VoltSense Analytics Engine v2.1 | Data refreshes automatically
+        </footer>
+
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<script>
+    // --- 1. Main Consumption Chart (Bar) ---
+    const ctxMain = document.getElementById('mainChart').getContext('2d');
+    
+    // Datasets
+    const dailyData = [45, 52, 38, 65, 78, 92, 85, 70, 60, 55, 48, 45];
+    const weeklyData = [320, 450, 380, 410, 500, 480, 390];
+    const monthlyData = [1200, 1450, 1100, 1600];
+
+    let mainChart = new Chart(ctxMain, {
+        type: 'bar',
+        data: {
+            labels: ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
+            datasets: [{
+                label: 'Consumption (kWh)',
+                data: dailyData,
+                backgroundColor: '#7AAACE',
+                borderRadius: 4,
+                hoverBackgroundColor: '#9CD5FF'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            }
+        }
+    });
+
+    // Toggle Logic
+    window.updateMainChart = (period) => {
+        // Update buttons
+        document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // Update Data
+        let data, labels;
+        if(period === 'daily') { data = dailyData; labels = ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']; }
+        if(period === 'weekly') { data = weeklyData; labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; }
+        if(period === 'monthly') { data = monthlyData; labels = ['Jan', 'Feb', 'Mar', 'Apr']; }
+
+        mainChart.data.labels = labels;
+        mainChart.data.datasets[0].data = data;
+        mainChart.update();
+    };
+
+    // --- 2. Peak Demand Area Chart ---
+    const ctxPeak = document.getElementById('peakChart').getContext('2d');
+    const gradientPeak = ctxPeak.createLinearGradient(0, 0, 0, 400);
+    gradientPeak.addColorStop(0, 'rgba(122, 170, 206, 0.5)');
+    gradientPeak.addColorStop(1, 'rgba(122, 170, 206, 0.0)');
+
+    new Chart(ctxPeak, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [{
+                label: 'Peak Load',
+                data: [12, 14, 11, 15, 18, 16, 13],
+                borderColor: '#7AAACE',
+                backgroundColor: gradientPeak,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#9CD5FF',
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { display: false },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            }
+        }
+    });
+
+    // --- 3. Breakdown Doughnut Chart ---
+    new Chart(document.getElementById('breakdownChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Residential', 'Commercial', 'Industrial'],
+            datasets: [{
+                data: [55, 30, 15],
+                backgroundColor: ['#355872', '#7AAACE', '#F7F8F0'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '75%',
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // --- 4. Heatmap Generation ---
+    const heatmapGrid = document.getElementById('heatmapGrid');
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    
+    // Headers
+    heatmapGrid.appendChild(createCell('')); // Corner
+    days.forEach(d => heatmapGrid.appendChild(createCell(d, 'heatmap-header')));
+
+    // Grid Data
+    for(let h=0; h<24; h++) {
+        heatmapGrid.appendChild(createCell(h.toString().padStart(2,'0'), 'heatmap-time'));
+        for(let d=0; d<7; d++) {
+            const intensity = Math.floor(Math.random() * 100);
+            const cell = document.createElement('div');
+            cell.className = 'heatmap-cell';
+            // Color based on intensity
+            cell.style.backgroundColor = `rgba(122, 170, 206, ${intensity/100})`;
+            if(intensity > 80) cell.style.boxShadow = `0 0 10px rgba(156, 213, 255, 0.5)`; // Glow for high usage
+            cell.title = `${days[d]} ${h}:00 - ${intensity}% Load`;
+            heatmapGrid.appendChild(cell);
+        }
+    }
+
+    function createCell(text, className='') {
+        const div = document.createElement('div');
+        div.innerText = text;
+        if(className) div.className = className;
+        return div;
+    }
+
+    // --- 5. Circular Progress Animation ---
+    gsap.registerPlugin(ScrollTrigger);
+    
+    document.querySelectorAll('.circle-anim').forEach(circle => {
+        const percent = circle.getAttribute('data-percent');
+        const svgCircle = circle.querySelector('.progress-val');
+        const circumference = 2 * Math.PI * 45;
+        const offset = circumference - (percent / 100) * circumference;
+        
+        ScrollTrigger.create({
+            trigger: circle,
+            start: "top 85%",
+            onEnter: () => {
+                svgCircle.style.strokeDashoffset = offset;
+            }
+        });
+    });
+
+    // --- 6. GSAP Staggered Entry ---
+    gsap.from(".analytics-card", {
+        y: 40,
+        opacity: 0,
+        duration: 1,
+        stagger: 0.15,
+        ease: "power3.out",
+        scrollTrigger: {
+            trigger: ".main-content",
+            start: "top 20px"
+        }
+    });
+
+</script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltSense | Alert Management Center</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --color-primary: #355872;
+            --color-accent: #7AAACE;
+            --color-glow: #9CD5FF;
+            --color-surface: #F7F8F0;
+            --bg-body: #0f172a;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--color-surface);
+            margin: 0;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .brand-font { font-family: 'Orbitron', sans-serif; }
+        .d-flex-layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar (Consistent) */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--color-primary);
+            position: fixed;
+            height: 100%;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+        .logo-area { padding: 25px; font-size: 1.5rem; font-weight: 700; color: white; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+        .nav-links { list-style: none; padding: 20px 0; margin: 0; }
+        .nav-links li a { display: flex; align-items: center; padding: 15px 25px; color: rgba(255,255,255,0.7); text-decoration: none; transition: 0.3s; border-left: 4px solid transparent; }
+        .nav-links li a:hover, .nav-links li a.active { background: rgba(255,255,255,0.05); color: var(--color-glow); border-left: 4px solid var(--color-glow); padding-left: 30px; }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 30px;
+        }
+
+        /* --- 1. Alerts Hero Header --- */
+        .alert-header {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .summary-badge span { font-weight: 700; font-size: 1.1rem; }
+
+        /* --- 2. Severity Filter Tabs --- */
+        .alert-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .alert-filters button {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.7);
+            padding: 8px 20px;
+            border-radius: 20px;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+        .alert-filters button:hover { background: rgba(255,255,255,0.1); color: white; }
+        .alert-filters button.active {
+            background: #7AAACE;
+            color: #0f172a;
+            border-color: #7AAACE;
+            box-shadow: 0 0 15px #9CD5FF;
+        }
+
+        /* --- 3. Alert Feed Cards --- */
+        .alert-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid transparent;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .alert-card:hover { transform: translateX(5px); }
+
+        /* Severity Colors (Per Prompt) */
+        .alert-card.critical { background: rgba(156, 213, 255, 0.15); border-left: 4px solid #9CD5FF; }
+        .alert-card.warning { background: rgba(122, 170, 206, 0.15); border-left: 4px solid #7AAACE; }
+        .alert-card.info { background: rgba(53, 88, 114, 0.15); border-left: 4px solid #355872; }
+
+        .severity-tag {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 0.7rem; font-weight: 700;
+            padding: 2px 8px; border-radius: 4px; text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .critical .severity-tag { background: rgba(156, 213, 255, 0.3); color: #9CD5FF; }
+        .warning .severity-tag { background: rgba(122, 170, 206, 0.3); color: #7AAACE; }
+        .info .severity-tag { background: rgba(53, 88, 114, 0.3); color: #94a3b8; }
+
+        /* --- 5. Expandable Accordion (CSS Only) --- */
+        .accordion-wrapper input[type="checkbox"] { display: none; }
+        .accordion-wrapper label {
+            display: inline-block;
+            cursor: pointer;
+            color: var(--color-accent);
+            font-size: 0.85rem;
+            text-decoration: underline;
+            margin-top: 10px;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            background: rgba(0,0,0,0.2);
+            margin: 0 -20px -20px -20px; /* Extend to edges */
+            padding: 0 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-radius: 0 0 12px 12px;
+        }
+        .accordion-wrapper input:checked ~ .accordion-content {
+            max-height: 200px; /* Limit height */
+            padding: 15px 20px;
+        }
+
+        /* --- 4. Timeline & 6. Counters --- */
+        .timeline-feed { border-left: 2px solid rgba(255,255,255,0.1); padding-left: 20px; margin-left: 10px; }
+        .timeline-item { position: relative; margin-bottom: 20px; padding-left: 15px; animation: slideInRight 0.5s ease forwards; opacity: 0; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -26px; top: 5px;
+            width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent);
+        }
+        @keyframes slideInRight { from { transform: translateX(50px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .counter-card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .counter-val { font-size: 2rem; font-weight: 700; color: white; font-family: 'Orbitron', sans-serif; }
+
+        /* --- 7. Settings Switches --- */
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .switch {
+            position: relative; display: inline-block; width: 50px; height: 26px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #355872; transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px;
+            left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #7AAACE; box-shadow: 0 0 10px rgba(122, 170, 206, 0.5); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* --- 8. Escalation Matrix --- */
+        .matrix-row { display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px; }
+        .matrix-badge { width: 80px; text-align: center; padding: 4px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; margin-right: 15px; }
+        .matrix-arrow { margin-right: 15px; color: rgba(255,255,255,0.3); }
+        
+        /* --- 9. Empty State --- */
+        .empty-state { text-align: center; padding: 50px 20px; color: var(--color-text-muted); display: none; }
+        .empty-state svg { width: 100px; height: 100px; margin-bottom: 20px; opacity: 0.5; fill: var(--color-accent); }
+
+        @media (max-width: 992px) {
+            .sidebar { margin-left: -260px; transition: 0.3s; }
+            .sidebar.active { margin-left: 0; }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="d-flex-layout">
+    
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="logo-area"><i class="fa-solid fa-bolt text-info"></i> VoltSense</div>
+        <ul class="nav-links">
+            <li><a href="dashboard.html"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+            <li><a href="analytics.html"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+            <li><a href="sensors.html"><i class="fa-solid fa-microchip"></i> Sensors</a></li>
+            <li><a href="billing.html"><i class="fa-solid fa-file-invoice-dollar"></i> Billing</a></li>
+            <li><a href="#" class="active"><i class="fa-solid fa-bell"></i> Alerts</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- 1. Alerts Hero Header -->
+        <div class="alert-header d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <h2 class="brand-font mb-1">Alert Management Center</h2>
+                <p class="text-muted mb-0">Real-Time Grid Monitoring</p>
+            </div>
+            <div class="d-flex gap-3 mt-3 mt-md-0">
+                <div class="summary-badge text-danger">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Critical: <span class="counter-target" data-val="12">0</span>
+                </div>
+                <div class="summary-badge text-warning">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Warning: <span class="counter-target" data-val="28">0</span>
+                </div>
+                <div class="summary-badge text-info">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Info: <span class="counter-target" data-val="145">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Severity Filter Tabs -->
+        <div class="alert-filters">
+            <button class="active" onclick="filterAlerts('all', this)">All</button>
+            <button onclick="filterAlerts('critical', this)">Critical</button>
+            <button onclick="filterAlerts('warning', this)">Warning</button>
+            <button onclick="filterAlerts('info', this)">Info</button>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- 3. Alert Feed -->
+            <div class="col-lg-8">
+                <!-- Critical Alert Example -->
+                <div class="alert-card critical" data-type="critical">
+                    <div class="severity-tag">CRITICAL</div>
+                    <h5 class="mb-2">Over Voltage Detected</h5>
+                    <p class="text-white-50 small mb-2">Sensor: <span class="text-info">SN-1048</span> • Time: 09:42 AM</p>
+                    <p class="mb-0 small">Voltage exceeded safe threshold significantly.</p>
+
+                    <!-- 5. Expandable Accordion -->
+                    <div class="accordion-wrapper mt-2">
+                        <input type="checkbox" id="acc1">
+                        <label for="acc1">View Details</label>
+                        <div class="accordion-content">
+                            <div class="row text-start small pt-2">
+                                <div class="col-4"><strong>Threshold:</strong><br>260V</div>
+                                <div class="col-4"><strong>Current:</strong><br>276V <span class="text-danger">▲</span></div>
+                                <div class="col-4"><strong>Action:</strong><br>Inspect Circuit</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Warning Alert Example -->
+                <div class="alert-card warning" data-type="warning">
+                    <div class="severity-tag">WARNING</div>
+                    <h5 class="mb-2">Frequency Drift</h5>
+                    <p class="text-white-50 small mb-2">Sensor: <span class="text-info">SN-1022</span> • Time: 09:35 AM</p>
+                    <p class="mb-0 small">Grid frequency fluctuating beyond 50Hz +/- 0.5Hz.</p>
+                    
+                    <div class="accordion-wrapper mt-2">
+                        <input type="checkbox" id="acc2">
+                        <label for="acc2">View Details</label>
+                        <div class="accordion-content">
+                            <div class="small pt-2">Frequency recorded at 49.2Hz. Automatic load shedding initiated.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Alert Example -->
+                <div class="alert-card info" data-type="info">
+                    <div class="severity-tag">INFO</div>
+                    <h5 class="mb-2">Reading Updated</h5>
+                    <p class="text-white-50 small mb-2">Sensor: <span class="text-info">SN-1050</span> • Time: 09:10 AM</p>
+                    <p class="mb-0 small">Scheduled data sync completed successfully.</p>
+                </div>
+
+                <!-- 9. Empty State (Hidden by default, toggleable via JS for demo) -->
+                <div class="empty-state" id="emptyState">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                    </svg>
+                    <h5>No Active Alerts</h5>
+                    <p class="small">All monitored systems are operating normally.</p>
+                    <button class="btn btn-sm btn-outline-info mt-3" onclick="filterAlerts('all', document.querySelector('.alert-filters button:first-child'))">Refresh Feed</button>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-lg-4">
+                
+                <!-- 6. Live Alert Counters -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div class="counter-card">
+                            <div class="text-muted small">Today</div>
+                            <div class="counter-val countUp" data-target="32">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="counter-card">
+                            <div class="text-muted small">This Week</div>
+                            <div class="counter-val countUp" data-target="214">0</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="counter-card">
+                            <div class="text-muted small">Resolved Rate</div>
+                            <div class="counter-val text-success countUp" data-target="97">0</div>
+                            <small>% Efficiency</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Alert Timeline -->
+                <div class="chart-box mb-4" style="background: rgba(30, 41, 59, 0.6); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h5 class="mb-3">Recent Timeline</h5>
+                    <div class="timeline-feed">
+                        <div class="timeline-item" style="animation-delay: 0.1s">
+                            <div class="small text-muted">09:42</div>
+                            <div class="small">Over Voltage</div>
+                        </div>
+                        <div class="timeline-item" style="animation-delay: 0.2s">
+                            <div class="small text-muted">09:35</div>
+                            <div class="small">Frequency Drift</div>
+                        </div>
+                        <div class="timeline-item" style="animation-delay: 0.3s">
+                            <div class="small text-muted">09:22</div>
+                            <div class="small">Sensor Offline</div>
+                        </div>
+                        <div class="timeline-item" style="animation-delay: 0.4s">
+                            <div class="small text-muted">09:10</div>
+                            <div class="small">Reading Updated</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10. Alert Analytics Widget -->
+                <div class="chart-box mb-4" style="background: rgba(30, 41, 59, 0.6); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h5 class="mb-3">Alerts by Type</h5>
+                    <div style="height: 180px; position: relative;">
+                        <canvas id="alertsChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- 7. Notification Settings -->
+            <div class="col-md-6">
+                <div class="chart-box h-100" style="background: rgba(30, 41, 59, 0.6); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h5 class="mb-3">Notification Settings</h5>
+                    <div class="setting-row">
+                        <span>Email Alerts</span>
+                        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-row">
+                        <span>SMS Alerts</span>
+                        <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-row">
+                        <span>Push Notifications</span>
+                        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-row">
+                        <span>Maintenance Reports</span>
+                        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-row" style="border:none">
+                        <span>Daily Digest</span>
+                        <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. Escalation Matrix -->
+            <div class="col-md-6">
+                <div class="chart-box h-100" style="background: rgba(30, 41, 59, 0.6); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h5 class="mb-3">Escalation Matrix</h5>
+                    
+                    <div class="matrix-row">
+                        <div class="matrix-badge" style="background: rgba(156, 213, 255, 0.3); color: #9CD5FF;">CRITICAL</div>
+                        <div class="matrix-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="text-white">Immediate Action Required</div>
+                    </div>
+                    
+                    <div class="matrix-row">
+                        <div class="matrix-badge" style="background: rgba(122, 170, 206, 0.3); color: #7AAACE;">WARNING</div>
+                        <div class="matrix-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="text-white">Resolve Within 1 Hour</div>
+                    </div>
+                    
+                    <div class="matrix-row">
+                        <div class="matrix-badge" style="background: rgba(53, 88, 114, 0.3); color: #94a3b8;">INFO</div>
+                        <div class="matrix-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="text-white">Daily Review</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 11. Footer -->
+        <footer class="text-center text-muted small py-4 border-top border-secondary border-opacity-25">
+            VoltSense Notification Engine v1.0 | Real-time monitoring active.
+        </footer>
+
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<script>
+    // --- 1. Animated Counters ---
+    document.querySelectorAll('.counter-target, .countUp').forEach(el => {
+        const target = +el.getAttribute('data-val');
+        gsap.to(el, {
+            innerHTML: target,
+            duration: 2,
+            snap: { innerHTML: 1 },
+            ease: "power1.out"
+        });
+    });
+
+    // --- 2. Filter Logic ---
+    function filterAlerts(type, btnElement) {
+        // Update buttons
+        document.querySelectorAll('.alert-filters button').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+
+        // Filter cards
+        const cards = document.querySelectorAll('.alert-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            if (type === 'all' || card.getAttribute('data-type') === type) {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Show/Hide Empty State
+        const emptyState = document.getElementById('emptyState');
+        if (visibleCount === 0) {
+            emptyState.style.display = 'block';
+        } else {
+            emptyState.style.display = 'none';
+        }
+    }
+
+    // --- 10. Alert Analytics Doughnut ---
+    const ctx = document.getElementById('alertsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Voltage', 'Frequency', 'Load', 'Comm'],
+            datasets: [{
+                data: [12, 8, 5, 3],
+                backgroundColor: ['#9CD5FF', '#7AAACE', '#355872', '#1e293b'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } }
+            },
+            cutout: '70%'
+        }
+    });
+
+</script>
+</body>
+</html>
